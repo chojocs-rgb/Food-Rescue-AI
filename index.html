@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Food Rescue AI — Reduce Food Waste. Save Money. Eat Smarter.</title>
+<meta name="description" content="Food Rescue AI turns whatever is in your fridge into a smart, affordable, low-waste meal plan — powered directly by AI, no server required.">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============================================================ NAV ============================================================ -->
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="nav-brand"><span class="leaf">🥦</span> Food Rescue AI</div>
+    <div class="nav-links">
+      <a href="#home">Home</a>
+      <a href="#add">Add Food</a>
+      <a href="#profile">Profile</a>
+      <a href="#results">Results</a>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#grocery">Grocery</a>
+      <a href="#about">About</a>
+    </div>
+    <div class="nav-actions">
+      <button class="icon-btn" id="settingsBtn" title="API Key Settings" aria-label="Settings">⚙️</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================================ HERO ============================================================ -->
+<section id="home" class="hero">
+  <div class="wrap">
+    <div class="hero-badge">🌱 Powered by AI · Runs entirely in your browser</div>
+    <h1>Rescue Your Food.<br><span class="line2">Save Your Money.</span></h1>
+    <p class="tagline">Reduce food waste. Save money. Eat smarter with AI — turn whatever is in your fridge into a full meal plan, nutrition report, and grocery list.</p>
+    <div class="hero-actions">
+      <button class="btn btn-primary" id="startNowBtn">Start Now</button>
+      <a href="#about" class="btn btn-secondary">Why It Matters</a>
+    </div>
+
+    <div class="hero-visual">
+      <div class="rings-row">
+        <div class="rings-svg-holder" id="heroRings"></div>
+        <div class="ring-legend">
+          <div class="ring-legend-item"><span class="ring-dot" style="background:var(--gold-600)"></span> Money Rescued</div>
+          <div class="ring-legend-item"><span class="ring-dot" style="background:var(--rescue-600)"></span> Waste Prevented</div>
+          <div class="ring-legend-item"><span class="ring-dot" style="background:var(--sky-600)"></span> Nutrition Score</div>
+        </div>
+      </div>
+      <p style="text-align:center;color:var(--ink-faint);font-size:12.5px;margin-top:8px;">Your Rescue Rings fill up every time Food Rescue AI plans a meal for you.</p>
+    </div>
+
+    <div class="wrap" style="margin-top:88px;padding:0;">
+      <div class="features">
+        <div class="feature-card"><div class="ico">🍳</div><h3>AI Recipe Generator</h3><p>Turns leftovers into a real recipe in seconds.</p></div>
+        <div class="feature-card"><div class="ico">🍎</div><h3>Nutrition Analysis</h3><p>Macros and calories, broken down clearly.</p></div>
+        <div class="feature-card"><div class="ico">💰</div><h3>Money Saving</h3><p>See exactly how much cooking beats takeout.</p></div>
+        <div class="feature-card"><div class="ico">🌍</div><h3>Waste Reduction</h3><p>Track kilograms of food and litres of water saved.</p></div>
+        <div class="feature-card"><div class="ico">📸</div><h3>Smart Fridge Scan</h3><p>Photograph your fridge — AI reads the ingredients.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ ADD FOOD (SCAN + MANUAL) ============================================================ -->
+<section id="add">
+  <div class="wrap">
+    <div class="eyebrow">Step 1</div>
+    <h2 class="section-title">What's in your kitchen?</h2>
+    <p class="section-sub">Snap a photo of your fridge, or just type what you have. Either way, you'll end up with an editable ingredient list.</p>
+
+    <div class="panel">
+      <div class="tabbar">
+        <button class="tab-btn active" data-tab="scan">📸 Smart Scan</button>
+        <button class="tab-btn" data-tab="manual">🥗 Manual Input</button>
+      </div>
+
+      <div class="tab-pane active" id="tab-scan">
+        <div class="dropzone" id="dropzone">
+          <div id="dzContent">
+            <div class="ico">📷</div>
+            <p><strong>Upload a photo</strong> of your fridge, kitchen counter, or ingredients</p>
+            <p style="margin-top:4px;">JPG or PNG · click to browse or drag a file here</p>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" style="display:none;">
+        </div>
+        <div class="camera-panel">
+          <button class="btn btn-secondary" type="button" id="openCameraBtn">Use Camera</button>
+          <button class="btn btn-secondary" type="button" id="capturePhotoBtn" style="display:none;">Capture Photo</button>
+          <button class="btn btn-secondary" type="button" id="closeCameraBtn" style="display:none;">Close Camera</button>
+        </div>
+        <div class="camera-frame" id="cameraFrame" style="display:none;">
+          <video id="cameraPreview" class="camera-preview" autoplay playsinline muted></video>
+        </div>
+        <div class="scan-status" id="scanStatus" style="display:none;">
+          <span class="dot-pulse"></span> <span id="scanStatusText">Scanning image for ingredients…</span>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tab-manual">
+        <div class="chip-input-row">
+          <input type="text" id="manualInput" placeholder="Type an ingredient and press Enter — or paste a list like &quot;Egg, Chicken, Milk&quot;">
+          <button class="btn btn-secondary" id="manualAddBtn">+ Add</button>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <label style="display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:10px;">Your Ingredients</label>
+        <div class="chip-list" id="chipList">
+          <span class="chip-empty">No ingredients yet — scan a photo or type one above.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ FAMILY PROFILE + GENERATE ============================================================ -->
+<section id="profile">
+  <div class="wrap">
+    <div class="eyebrow">Step 2</div>
+    <h2 class="section-title">Tell us who's eating</h2>
+    <p class="section-sub">Food Rescue AI tailors the recipe, portions, and budget to your household.</p>
+
+    <div class="panel">
+      <div class="two-col">
+        <div>
+          <div class="field">
+            <label for="familySize">Family Size — <span id="familySizeVal">4</span> people</label>
+            <div class="range-row">
+              <input type="range" id="familySize" min="1" max="10" value="4">
+              <span class="range-value" id="familySizeDisplay">4 👪</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="familyBudget">Budget per Meal (RM)</label>
+            <input type="number" id="familyBudget" value="20" min="1" step="1">
+          </div>
+          <div class="field">
+            <label>Cooking Time</label>
+            <div class="pill-group" id="cookTimeGroup">
+              <button class="pill-opt" data-val="15">15 mins</button>
+              <button class="pill-opt sel" data-val="30">30 mins</button>
+              <button class="pill-opt" data-val="60">60 mins</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="field">
+            <label>Diet Preference</label>
+            <div class="pill-group" id="dietGroup">
+              <button class="pill-opt sel" data-val="Normal">Normal</button>
+              <button class="pill-opt" data-val="Vegetarian">Vegetarian</button>
+              <button class="pill-opt" data-val="Halal">Halal</button>
+              <button class="pill-opt" data-val="Low Sugar">Low Sugar</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Ingredients Going In</label>
+            <div class="chip-list" id="chipListMirror" style="min-height:60px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="generate-bar">
+        <div>
+          <div id="modeLabel" class="generate-hint">🧪 Demo Mode — using sample AI output. Add your OpenAI key in ⚙️ Settings for live results.</div>
+        </div>
+        <button class="btn btn-primary" id="generateBtn">✨ Generate My Rescue Plan</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ RESULTS ============================================================ -->
+<section id="results">
+  <div class="wrap">
+    <div class="section-head-row">
+      <div>
+        <div class="eyebrow">Your Rescue Plan</div>
+        <h2 class="section-title" style="margin-bottom:0;">Here's what AI made of your fridge</h2>
+      </div>
+      <button class="btn btn-secondary" id="downloadBtn">📄 Download Report (PDF)</button>
+    </div>
+
+    <div class="result-grid">
+      <!-- Recipe -->
+      <div class="card">
+        <div class="card-title"><h3>🍳 Recipe</h3><span class="tag" id="recipeTag">AI Generated</span></div>
+        <div class="recipe-name" id="recipeName">—</div>
+        <div class="recipe-meta">
+          <span class="stars" id="recipeStars">★★★★★</span>
+          <span>⏱ <span id="recipeTime">—</span></span>
+          <span>💵 RM<span id="recipeCost">—</span></span>
+        </div>
+        <ol class="steps" id="recipeSteps"></ol>
+      </div>
+
+      <!-- Nutrition -->
+      <div class="card">
+        <div class="card-title"><h3>🍎 Nutrition</h3><span class="tag">Per Serving</span></div>
+        <div class="nutri-wrap">
+          <div class="nutri-chart"><canvas id="nutritionChart"></canvas></div>
+          <div class="nutri-stats" id="nutriStats"></div>
+        </div>
+      </div>
+
+      <!-- Money Saving -->
+      <div class="card">
+        <div class="card-title"><h3>💰 Money Saving</h3><span class="tag">Today</span></div>
+        <div class="money-hero">
+          <div class="amount" id="moneySaved">RM0</div>
+          <div class="sub">saved compared to eating out</div>
+        </div>
+        <div class="money-compare">
+          <div class="box"><div class="n" id="moneyToday">RM0</div><div class="l">Today's Meal</div></div>
+          <div class="box"><div class="n" id="moneyRestaurant">RM0</div><div class="l">Restaurant</div></div>
+        </div>
+        <div class="confetti-pop" id="confettiPop">🎉 Nice — that's real money back in your pocket.</div>
+      </div>
+
+      <!-- Environment -->
+      <div class="card">
+        <div class="card-title"><h3>🌍 Environmental Impact</h3><span class="tag">Estimated</span></div>
+        <div class="gauge-row">
+          <div class="gauge">
+            <div class="gauge-ring" id="gaugeWaste"></div>
+            <div class="lbl">Waste Prevented</div>
+          </div>
+          <div class="gauge">
+            <div class="gauge-ring" id="gaugeCO2"></div>
+            <div class="lbl">CO₂ Saved</div>
+          </div>
+          <div class="gauge">
+            <div class="gauge-ring" id="gaugeWater"></div>
+            <div class="lbl">Water Saved</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expiry -->
+      <div class="card">
+        <div class="card-title"><h3>⏰ Expiry Reminder</h3><span class="tag">Use Wisely</span></div>
+        <div class="expiry-list" id="expiryList"></div>
+      </div>
+
+      <!-- Suggestions -->
+      <div class="card">
+        <div class="card-title"><h3>💡 AI Suggestions</h3><span class="tag">Personalized</span></div>
+        <div class="suggestion-list" id="suggestionList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ WEEKLY DASHBOARD ============================================================ -->
+<section id="dashboard">
+  <div class="wrap">
+    <div class="eyebrow">Trends</div>
+    <h2 class="section-title">Your Weekly Dashboard</h2>
+    <p class="section-sub">Every rescue plan you generate adds today's numbers to this chart, so you can watch your habits improve over the week.</p>
+    <div class="panel">
+      <div class="dash-chart-wrap"><canvas id="weeklyChart"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ GROCERY PLANNER ============================================================ -->
+<section id="grocery">
+  <div class="wrap">
+    <div class="eyebrow">Look Ahead</div>
+    <h2 class="section-title">🛒 Smart Grocery Planner</h2>
+    <p class="section-sub">AI cross-checks what you already have against your family size and budget, so you never buy eggs you already own.</p>
+    <div class="panel" id="groceryPanel">
+      <div class="empty-note">Generate a rescue plan above to unlock your grocery list.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ ABOUT / SDG ============================================================ -->
+<section id="about">
+  <div class="wrap">
+    <div class="eyebrow">Why It Matters</div>
+    <h2 class="section-title">Built around two UN Sustainable Development Goals</h2>
+    <p class="section-sub">Food Rescue AI turns everyday kitchen decisions into measurable progress on global goals.</p>
+    <div class="sdg-grid">
+      <div class="sdg-card sdg2">
+        <div class="num">SDG 2</div>
+        <h3>Zero Hunger</h3>
+        <p>By helping households cook with what they already have, Food Rescue AI stretches every ringgit of grocery spending further — making nutritious meals more consistently affordable for families.</p>
+      </div>
+      <div class="sdg-card sdg12">
+        <div class="num">SDG 12</div>
+        <h3>Responsible Consumption &amp; Production</h3>
+        <p>Every recipe generated from existing ingredients is food that doesn't end up in a landfill. The Environmental Impact panel turns that avoided waste into CO₂ and water saved — numbers people can actually feel.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Food Rescue AI · Built with HTML, CSS, JavaScript, Chart.js, jsPDF &amp; the OpenAI API — <a href="#home">no backend required</a>.
+  </div>
+</footer>
+
+<!-- ============================================================ API KEY MODAL ============================================================ -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h3>⚙️ AI Settings</h3>
+    <p>Add your own OpenAI API key to get live, real AI results instead of demo data. Your key is stored only in this browser's local storage and is sent directly to OpenAI — never to any third-party server.</p>
+    <input type="password" id="apiKeyInput" placeholder="sk-...">
+    <div class="check-row">
+      <input type="checkbox" id="rememberKey" checked>
+      <label for="rememberKey">Remember this key on this device</label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary btn-block" id="closeModalBtn">Cancel</button>
+      <button class="btn btn-primary btn-block" id="saveKeyBtn">Save &amp; Use Live AI</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
